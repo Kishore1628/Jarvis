@@ -1,0 +1,15 @@
+node_modules/
+.qa/
+dist/
+release/
+releases/*
+!releases/README.md
+build/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.log
+.DS_Store
+.vscode/
+.idea/

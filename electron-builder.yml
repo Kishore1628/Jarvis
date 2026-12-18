@@ -1,0 +1,35 @@
+appId: com.jarvis.assistant
+productName: Jarvis
+copyright: Jarvis
+directories:
+  output: releases
+  buildResources: assets
+files:
+  - dist/**/*
+  - desktop/**/*
+  - package.json
+  - "!node_modules/**/*"
+  - "!src/**/*"
+  - "!android/**/*"
+  - "!release/**/*"
+npmRebuild: false
+artifactName: "Jarvis-Windows-${arch}-${version}.${ext}"
+win:
+  target:
+    - target: nsis
+      arch:
+        - ia32
+        - x64
+    - target: zip
+      arch:
+        - ia32
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Jarvis
+publish: null
