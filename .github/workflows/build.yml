@@ -25,9 +25,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Windows-x86-x64
-          path: |
-            releases/*.exe
-            releases/*.zip
+          path: releases/*.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -44,12 +42,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
+      - name: Install Android 34 SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
       - run: npm run android:sync
-      - run: ./gradlew assembleDebug
+      - run: ./gradlew --no-daemon assembleDebug
         working-directory: android
       - uses: actions/upload-artifact@v4
         with:
@@ -57,3 +57,51 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+  release:
+    name: Publish GitHub release
+    needs:
+      - windows
+      - android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Select the three release files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          output = Path('release-files')
+          output.mkdir(exist_ok=True)
+          artifacts = [p for p in Path('artifacts').rglob('*') if p.is_file()]
+
+          def select(fragment, suffix, destination):
+              matches = [p for p in artifacts if fragment in p.name and p.name.endswith(suffix)]
+              if not matches:
+                  raise SystemExit(f'Missing release file matching {fragment}{suffix}')
+              shutil.copyfile(matches[0], output / destination)
+              print(f'{destination} <- {matches[0]}')
+
+          select('ia32', '.exe', 'Jarvis-Win32.exe')
+          select('x64', '.exe', 'Jarvis-Win64.exe')
+          select('.apk', '.apk', 'Jarvis.apk')
+          PY
+      - name: Create Jarvis v1.0.0 GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 \
+            release-files/Jarvis-Win32.exe \
+            release-files/Jarvis-Win64.exe \
+            release-files/Jarvis.apk \
+            --target "${{ github.sha }}" \
+            --title "Jarvis v1.0.0" \
+            --notes-file releases/README.md
